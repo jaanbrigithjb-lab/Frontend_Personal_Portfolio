@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare, ExternalLink } from 'lucide-react';
-import { GithubIcon, LinkedinIcon } from './Icons';
+import { Mail, Phone, MapPin, Send, CheckCircle2, MessageSquare } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { playClickSound, playHoverSound, playSuccessSound } from '../utils/soundEffects';
 
@@ -8,13 +7,26 @@ export default function Contact() {
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     playClickSound();
     setLoading(true);
+    setError('');
 
-    setTimeout(() => {
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Unable to send your message.');
+      }
+
       setLoading(false);
       setSubmitted(true);
       playSuccessSound();
@@ -32,7 +44,10 @@ export default function Contact() {
       }
 
       setFormData({ name: '', email: '', subject: '', message: '' });
-    }, 700);
+    } catch (submitError) {
+      setLoading(false);
+      setError(submitError instanceof Error ? submitError.message : 'Unable to send your message.');
+    }
   };
 
   return (
@@ -223,6 +238,12 @@ export default function Contact() {
                       className="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-white/10 focus:border-cyan-400 focus:outline-none text-white text-sm transition-colors resize-none"
                     />
                   </div>
+
+                  {error && (
+                    <div role="alert" className="p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-sm text-red-300">
+                      {error}
+                    </div>
+                  )}
 
                   <button
                     type="submit"
